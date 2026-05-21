@@ -1,6 +1,7 @@
 package com.sdd.marketplace.data.repository
 
 import com.sdd.marketplace.data.remote.dto.*
+import com.sdd.marketplace.data.mappers.toDomain
 import com.sdd.marketplace.domain.model.*
 import com.sdd.marketplace.domain.repository.BlockRepository
 import io.github.jan.supabase.functions.Functions
@@ -113,14 +114,4 @@ class BlockRepositoryImpl @Inject constructor(
         )
         postgrest["bug_reports"].insert(row)
     }
-
-    private fun SupportTicketDto.toDomain() = SupportTicket(
-        id = id, userId = userId,
-        category = SupportCategory.values().firstOrNull { it.name.lowercase() == category } ?: SupportCategory.OTHER,
-        subject = subject, description = description,
-        status = TicketStatus.values().firstOrNull { it.name.lowercase() == status } ?: TicketStatus.OPEN,
-        priority = TicketPriority.values().firstOrNull { it.name.lowercase() == priority } ?: TicketPriority.MEDIUM,
-        attachmentUrls = attachmentUrls, adminResponse = adminResponse, rating = rating,
-        createdAt = createdAt, updatedAt = updatedAt
-    )
 }

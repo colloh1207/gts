@@ -15,7 +15,7 @@ data class KycUiState(
     val isLoading: Boolean = false,
     val error: String? = null,
     val step: Int = 0,
-    val personalInfo: KycPersonalInfo = KycPersonalInfo("","","","","","",null,"","","","",null),
+    val personalInfo: KycPersonalInfo = KycPersonalInfo("", "", "", "", "", null, "", "", "", "", null),
     val selectedDocType: KycDocumentType = KycDocumentType.NATIONAL_ID,
     val frontImageUri: Uri? = null,
     val backImageUri: Uri? = null,

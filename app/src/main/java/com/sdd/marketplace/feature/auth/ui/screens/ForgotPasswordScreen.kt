@@ -65,7 +65,7 @@ fun ForgotPasswordScreen(
                     )
                     Spacer(Modifier.height(20.dp))
                     SddButton("Send OTP", onClick = { viewModel.sendPasswordReset(email) }, isLoading = uiState.isLoading)
-                    uiState.error?.let { Text(it, color = MaterialTheme.colorScheme.error, Modifier.padding(top = 8.dp)) }
+                    uiState.error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp)) }
                 }
             }
         }

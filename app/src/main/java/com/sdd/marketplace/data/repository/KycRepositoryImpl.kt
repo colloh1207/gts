@@ -1,9 +1,11 @@
 package com.sdd.marketplace.data.repository
 
+import android.content.Context
 import android.net.Uri
 import com.sdd.marketplace.data.remote.dto.*
 import com.sdd.marketplace.domain.model.*
 import com.sdd.marketplace.domain.repository.KycRepository
+import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.storage.Storage
 import io.github.jan.supabase.auth.Auth
@@ -18,7 +20,8 @@ import javax.inject.Singleton
 class KycRepositoryImpl @Inject constructor(
     private val postgrest: Postgrest,
     private val auth: Auth,
-    private val storage: Storage
+    private val storage: Storage,
+    @ApplicationContext private val context: Context
 ) : KycRepository {
 
     override fun getMyKycStatus(): Flow<KycSubmission?> = flow {
@@ -83,7 +86,11 @@ class KycRepositoryImpl @Inject constructor(
     override suspend fun uploadDocument(uri: Uri, folder: String): Result<String> = runCatching {
         val bucket = storage.from("kyc-documents")
         val fileName = "$folder/${UUID.randomUUID()}.jpg"
-        bucket.upload(fileName, uri.toString().toByteArray(), upsert = false)
+        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            ?: throw Exception("Could not read URI: $uri")
+        bucket.upload(fileName, bytes) {
+            upsert = false
+        }
         bucket.publicUrl(fileName)
     }
 

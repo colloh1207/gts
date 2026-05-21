@@ -67,6 +67,16 @@ fun NotificationDto.toDomain() = Notification(
     isRead = isRead, createdAt = createdAt
 )
 
+fun SupportTicketDto.toDomain() = SupportTicket(
+    id = id, userId = userId,
+    category = SupportCategory.entries.firstOrNull { it.name.lowercase() == category } ?: SupportCategory.OTHER,
+    subject = subject, description = description,
+    status = TicketStatus.entries.firstOrNull { it.name.lowercase() == status } ?: TicketStatus.OPEN,
+    priority = TicketPriority.entries.firstOrNull { it.name.lowercase() == priority } ?: TicketPriority.MEDIUM,
+    attachmentUrls = attachmentUrls, adminResponse = adminResponse, rating = rating,
+    createdAt = createdAt, updatedAt = updatedAt
+)
+
 fun Product.toEntity() = ProductEntity(
     id = id, title = title, description = description,
     price = price, discountPrice = discountPrice,
@@ -127,4 +137,35 @@ fun MessageEntity.toDomain() = Message(
     imageUrl = imageUrl, latitude = latitude, longitude = longitude,
     locationAddress = locationAddress, isRead = isRead, isDelivered = isDelivered,
     sentAt = sentAt, editedAt = editedAt
+)
+
+fun ChatEntity.toDomain() = Chat(
+    id = id,
+    participants = emptyList(),
+    lastMessage = lastMessageContent?.let { content ->
+        Message(
+            id = "", chatId = id, senderId = "",
+            sender = null, content = content,
+            type = MessageType.valueOf(lastMessageType ?: "TEXT"),
+            imageUrl = null, latitude = null, longitude = null,
+            locationAddress = null, isRead = true, isDelivered = true,
+            sentAt = lastMessageSentAt ?: "", editedAt = null
+        )
+    },
+    unreadCount = unreadCount,
+    createdAt = createdAt,
+    updatedAt = updatedAt,
+    productId = productId,
+    product = productTitle?.let { title ->
+        Product(
+            id = productId ?: "", title = title, description = "", price = 0.0,
+            discountPrice = null, currency = "UGX", category = "", brand = null,
+            condition = "", stockQuantity = 0, images = listOfNotNull(productImageUrl),
+            tags = emptyList(), attributes = emptyMap(), sellerId = "", seller = null,
+            location = null, latitude = null, longitude = null, deliveryOptions = emptyList(),
+            returnPolicy = null, isNegotiable = false, isFeatured = false, isBoosted = false,
+            isNew = false, isSold = false, viewCount = 0, favoriteCount = 0, rating = 0.0,
+            reviewCount = 0, createdAt = "", updatedAt = ""
+        )
+    }
 )

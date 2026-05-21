@@ -1,9 +1,11 @@
 package com.sdd.marketplace.feature.notifications.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
@@ -97,7 +99,7 @@ fun NotificationItem(notification: Notification, onClick: () -> Unit) {
                 tint = SddPink
             )
         },
-        trailingContent = { if (!notification.isRead) Box(Modifier.size(8.dp).also { androidx.compose.foundation.background(SddPink, androidx.compose.foundation.shape.CircleShape) }) },
+        trailingContent = { if (!notification.isRead) Box(Modifier.size(8.dp).background(SddPink, CircleShape)) },
         modifier = Modifier.clickable(onClick = onClick)
     )
 }

@@ -10,7 +10,7 @@ interface ChatDao {
     fun getAllChats(): Flow<List<ChatEntity>>
 
     @Query("SELECT * FROM chats WHERE id = :id")
-    suspend fun getChatById(id: String): ChatEntity?
+    fun getChatById(id: String): Flow<ChatEntity?>
 
     @Query("SELECT SUM(unreadCount) FROM chats")
     fun getTotalUnreadCount(): Flow<Int?>

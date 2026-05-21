@@ -23,7 +23,7 @@ class SyncWorker @AssistedInject constructor(
         return try {
             Timber.d("SyncWorker: Starting background sync")
             productRepository.getFeaturedProducts().first()
-            userRepository.updateOnlineStatus(true)
+            userRepository.setOnlineStatus(true)
             Timber.d("SyncWorker: Background sync completed")
             Result.success()
         } catch (e: Exception) {

@@ -23,7 +23,7 @@ class NotificationRepositoryImpl @Inject constructor(
         try {
             val dtos = postgrest["notifications"].select {
                 filter { eq("user_id", userId) }
-                order("created_at", ascending = false)
+                order("created_at", io.github.jan.supabase.postgrest.query.Order.DESCENDING)
             }.decodeList<NotificationDto>()
             emit(dtos.map { it.toDomain() })
         } catch (e: Exception) {

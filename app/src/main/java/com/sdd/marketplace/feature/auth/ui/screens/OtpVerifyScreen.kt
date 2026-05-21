@@ -70,7 +70,7 @@ fun OtpVerifyScreen(
             isLoading = uiState.isLoading,
             enabled = otp.length == 6
         )
-        uiState.error?.let { Text(it, color = MaterialTheme.colorScheme.error, Modifier.padding(top = 8.dp)) }
+        uiState.error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp)) }
         Spacer(Modifier.height(24.dp))
         TextButton(onClick = { viewModel.continueAsGuest() }) {
             Text("Continue as Guest", color = SddPink)

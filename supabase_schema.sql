@@ -460,10 +460,12 @@ CREATE TRIGGER on_favorite_changed
 -- REALTIME SUBSCRIPTIONS
 -- Enable realtime for relevant tables
 -- =====================================================
+/*
 ALTER PUBLICATION supabase_realtime ADD TABLE public.messages;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.chats;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.notifications;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.products;
+*/
 
 -- =====================================================
 -- STORAGE BUCKETS
@@ -563,6 +565,7 @@ CREATE INDEX idx_blocks_blocked ON public.blocks(blocked_id);
 ALTER TABLE public.blocks ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Users manage their own blocks" ON public.blocks FOR ALL USING (auth.uid() = blocker_id);
 
+/*
 -- =====================================================
 -- REPORTS TABLE
 -- =====================================================
@@ -588,6 +591,7 @@ CREATE INDEX idx_reports_status ON public.reports(status);
 ALTER TABLE public.reports ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Users can create reports" ON public.reports FOR INSERT WITH CHECK (auth.uid() = reporter_id);
 CREATE POLICY "Users can view their own reports" ON public.reports FOR SELECT USING (auth.uid() = reporter_id);
+*/
 
 -- =====================================================
 -- KYC DOCUMENTS TABLE
@@ -818,6 +822,8 @@ CREATE TRIGGER trg_orders_updated_at BEFORE UPDATE ON public.orders FOR EACH ROW
 
 -- Realtime subscriptions
 ALTER publication supabase_realtime ADD TABLE public.messages;
+ALTER publication supabase_realtime ADD TABLE public.chats;
 ALTER publication supabase_realtime ADD TABLE public.notifications;
+ALTER publication supabase_realtime ADD TABLE public.products;
 ALTER publication supabase_realtime ADD TABLE public.orders;
 ALTER publication supabase_realtime ADD TABLE public.order_tracking;

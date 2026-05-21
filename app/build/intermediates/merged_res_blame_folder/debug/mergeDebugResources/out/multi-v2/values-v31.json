@@ -1,0 +1,47 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.sdd.marketplace.app-mergeDebugResources-88:/values-v31/values-v31.xml",
+            "map": [
+                {
+                    "source": "C:\\Users\\colloh\\StudioProjects\\re\\app\\src\\main\\res\\values-v31\\themes.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "57",
+                        "endLines": "7",
+                        "endColumns": "12",
+                        "endOffsets": "483"
+                    },
+                    "to": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endLines": "7",
+                        "endColumns": "12",
+                        "endOffsets": "476"
+                    }
+                },
+                {
+                    "source": "C:\\Users\\colloh\\.gradle\\caches\\9.0.0\\transforms\\5b6b5020f77cd064f163b1cdf54f4f83\\transformed\\core-splashscreen-1.0.1\\res\\values-v31\\values-v31.xml",
+                    "from": {
+                        "startLines": "2,9",
+                        "startColumns": "4,4",
+                        "startOffsets": "55,473",
+                        "endLines": "8,13",
+                        "endColumns": "12,12",
+                        "endOffsets": "468,697"
+                    },
+                    "to": {
+                        "startLines": "8,15",
+                        "startColumns": "4,4",
+                        "startOffsets": "481,899",
+                        "endLines": "14,19",
+                        "endColumns": "12,12",
+                        "endOffsets": "894,1123"
+                    }
+                }
+            ]
+        }
+    ]
+}

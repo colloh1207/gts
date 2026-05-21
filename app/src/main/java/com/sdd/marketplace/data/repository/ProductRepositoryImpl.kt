@@ -1,6 +1,7 @@
 package com.sdd.marketplace.data.repository
 
 import androidx.paging.*
+import com.sdd.marketplace.BuildConfig
 import com.sdd.marketplace.data.local.dao.ProductDao
 import com.sdd.marketplace.data.mappers.toDomain
 import com.sdd.marketplace.data.mappers.toEntity
@@ -10,8 +11,11 @@ import com.sdd.marketplace.domain.model.Category
 import com.sdd.marketplace.domain.model.Product
 import com.sdd.marketplace.domain.repository.ProductRepository
 import io.github.jan.supabase.postgrest.Postgrest
+import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.storage.Storage
 import kotlinx.coroutines.flow.*
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import timber.log.Timber
 import java.io.File
 import javax.inject.Inject
@@ -75,8 +79,10 @@ class ProductRepositoryImpl @Inject constructor(
         val imageUrls = imagePaths.mapIndexed { index, path ->
             val file = File(path)
             val fileName = "products/${product.sellerId}/${System.currentTimeMillis()}_$index.jpg"
-            storage.from("product-images").upload(fileName, file.readBytes(), upsert = true)
-            storage.from("product-images").publicUrl(fileName)
+            storage.from(BuildConfig.BUCKET_PRODUCTS).upload(fileName, file.readBytes()) {
+                upsert = true
+            }
+            storage.from(BuildConfig.BUCKET_PRODUCTS).publicUrl(fileName)
         }
         val request = CreateProductRequest(
             title = product.title,
@@ -147,7 +153,7 @@ class ProductRepositoryImpl @Inject constructor(
 
     override suspend fun incrementViewCount(productId: String) {
         try {
-            postgrest.rpc("increment_product_views", mapOf("product_id" to productId))
+            postgrest.rpc("increment_product_views", buildJsonObject { put("product_id", productId) })
         } catch (e: Exception) {
             Timber.e(e, "Error incrementing view count")
         }
@@ -163,7 +169,7 @@ class ProductRepositoryImpl @Inject constructor(
             val builder = postgrest["products"].select {
                 if (!category.isNullOrBlank()) filter { eq("category", category) }
                 limit(40)
-                order("created_at", ascending = false)
+                order("created_at", Order.DESCENDING)
             }
             val dtos = builder.decodeList<ProductDto>()
             productDao.insertProducts(dtos.map { it.toDomain().toEntity() })
@@ -177,7 +183,7 @@ class ProductRepositoryImpl @Inject constructor(
             val dtos = postgrest["products"].select {
                 filter { eq("is_featured", true) }
                 limit(20)
-                order("created_at", ascending = false)
+                order("created_at", Order.DESCENDING)
             }.decodeList<ProductDto>()
             productDao.insertProducts(dtos.map { it.toDomain().toEntity() })
         } catch (e: Exception) {

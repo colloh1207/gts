@@ -1,11 +1,14 @@
 package com.sdd.marketplace.data.repository
 
+import com.sdd.marketplace.data.mappers.toDomain
 import com.sdd.marketplace.data.remote.dto.*
 import com.sdd.marketplace.domain.model.*
 import com.sdd.marketplace.domain.repository.OrderRepository
 import io.github.jan.supabase.functions.Functions
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.functions.functions
+import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.flow.*
 import kotlinx.serialization.json.*
 import timber.log.Timber
@@ -55,8 +58,8 @@ class OrderRepositoryImpl @Inject constructor(
                 put("country", shippingAddress.country); put("phone", shippingAddress.phone)
             })
         }
-        val result = functions.invoke("create-order", body = body)
-        Json.decodeFromString<OrderDto>(result.body).toDomain()
+        val result = functions.invoke("create-order", body)
+        Json.decodeFromString<OrderDto>(result.bodyAsText()).toDomain()
     }
 
     override suspend fun cancelOrder(orderId: String, reason: String): Result<Unit> = runCatching {
@@ -101,7 +104,7 @@ class OrderRepositoryImpl @Inject constructor(
             put("user_id", userId); put("gateway", gateway.name.lowercase()); put("token", token)
         }
         val result = functions.invoke("add-payment-method", body = body)
-        Json.decodeFromString<PaymentMethodDto>(result.body).toDomain()
+        Json.decodeFromString<PaymentMethodDto>(result.bodyAsText()).toDomain()
     }
 
     override suspend fun removePaymentMethod(methodId: String): Result<Unit> = runCatching {
@@ -117,7 +120,7 @@ class OrderRepositoryImpl @Inject constructor(
     override suspend fun initiatePayment(orderId: String, gateway: PaymentGateway): Result<String> = runCatching {
         val body = buildJsonObject { put("order_id", orderId); put("gateway", gateway.name.lowercase()) }
         val result = functions.invoke("initiate-payment", body = body)
-        Json.parseToJsonElement(result.body).jsonObject["checkout_url"]?.jsonPrimitive?.content ?: throw Exception("No checkout URL")
+        Json.parseToJsonElement(result.bodyAsText()).jsonObject["checkout_url"]?.jsonPrimitive?.content ?: throw Exception("No checkout URL")
     }
 
     override suspend fun verifyPayment(orderId: String, gatewayOrderId: String, gatewayPaymentId: String, signature: String?): Result<Order> = runCatching {
@@ -126,7 +129,7 @@ class OrderRepositoryImpl @Inject constructor(
             put("gateway_payment_id", gatewayPaymentId); signature?.let { put("signature", it) }
         }
         val result = functions.invoke("verify-payment", body = body)
-        Json.decodeFromString<OrderDto>(result.body).toDomain()
+        Json.decodeFromString<OrderDto>(result.bodyAsText()).toDomain()
     }
 
     override suspend fun pollPaymentStatus(orderId: String): Result<PaymentStatus> = runCatching {

@@ -1,6 +1,8 @@
 package com.sdd.marketplace.data.repository
 
+import android.content.Context
 import android.net.Uri
+import com.sdd.marketplace.BuildConfig
 import com.sdd.marketplace.data.local.dao.UserDao
 import com.sdd.marketplace.data.local.entities.UserEntity
 import com.sdd.marketplace.data.mappers.toDomain
@@ -8,10 +10,13 @@ import com.sdd.marketplace.data.remote.dto.UserDto
 import com.sdd.marketplace.domain.model.User
 import com.sdd.marketplace.domain.repository.AuthRepository
 import com.sdd.marketplace.domain.repository.UserRepository
+import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.storage.Storage
 import io.github.jan.supabase.auth.Auth
 import kotlinx.coroutines.flow.*
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -22,7 +27,8 @@ class UserRepositoryImpl @Inject constructor(
     private val storage: Storage,
     private val userDao: UserDao,
     private val auth: Auth,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    @ApplicationContext private val context: Context
 ) : UserRepository {
 
     override fun getUserProfile(userId: String): Flow<User?> = flow {
@@ -48,13 +54,21 @@ class UserRepositoryImpl @Inject constructor(
     override suspend fun followUser(userId: String): Result<Unit> = runCatching {
         val me = auth.currentUserOrNull()?.id ?: throw Exception("Not authenticated")
         runCatching { postgrest["followers"].insert(mapOf("follower_id" to me, "following_id" to userId)) }
-        runCatching { postgrest.rpc("increment_follower_count", mapOf("target_user_id" to userId)) }
+        runCatching {
+            postgrest.rpc("increment_follower_count", buildJsonObject {
+                put("target_user_id", userId)
+            })
+        }
     }
 
     override suspend fun unfollowUser(userId: String): Result<Unit> = runCatching {
         val me = auth.currentUserOrNull()?.id ?: throw Exception("Not authenticated")
         postgrest["followers"].delete { filter { eq("follower_id", me); eq("following_id", userId) } }
-        runCatching { postgrest.rpc("decrement_follower_count", mapOf("target_user_id" to userId)) }
+        runCatching {
+            postgrest.rpc("decrement_follower_count", buildJsonObject {
+                put("target_user_id", userId)
+            })
+        }
     }
 
     override fun isFollowing(userId: String): Flow<Boolean> = flow {
@@ -109,8 +123,12 @@ class UserRepositoryImpl @Inject constructor(
     override suspend fun uploadAvatar(uri: Uri): Result<String> = runCatching {
         val userId = auth.currentUserOrNull()?.id ?: throw Exception("Not authenticated")
         val fileName = "avatars/$userId/avatar.jpg"
-        storage.from("avatars").upload(fileName, uri.toString().toByteArray(), upsert = true)
-        val url = storage.from("avatars").publicUrl(fileName)
+        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            ?: throw Exception("Could not read URI: $uri")
+        storage.from(BuildConfig.BUCKET_AVATARS).upload(fileName, bytes) {
+            upsert = true
+        }
+        val url = storage.from(BuildConfig.BUCKET_AVATARS).publicUrl(fileName)
         postgrest["users"].update(mapOf("avatar_url" to url)) { filter { eq("id", userId) } }
         url
     }

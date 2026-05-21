@@ -9,6 +9,7 @@ import com.sdd.marketplace.domain.repository.ReviewRepository
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.postgrest.Postgrest
 import kotlinx.coroutines.flow.*
+import kotlinx.serialization.json.*
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -93,14 +94,14 @@ class ReviewRepositoryImpl @Inject constructor(
     override suspend fun markHelpful(reviewId: String): Result<Unit> = runCatching {
         val userId = authRepository.getCurrentUserId() ?: throw Exception("Not authenticated")
         postgrest["review_helpful"].insert(mapOf("review_id" to reviewId, "user_id" to userId))
-        postgrest.rpc("increment_review_helpful", mapOf("p_review_id" to reviewId))
+        postgrest.rpc("increment_review_helpful", buildJsonObject { put("p_review_id", reviewId) })
         Unit
     }
 
     override suspend fun unmarkHelpful(reviewId: String): Result<Unit> = runCatching {
         val userId = authRepository.getCurrentUserId() ?: throw Exception("Not authenticated")
         postgrest["review_helpful"].delete { filter { eq("review_id", reviewId); eq("user_id", userId) } }
-        postgrest.rpc("decrement_review_helpful", mapOf("p_review_id" to reviewId))
+        postgrest.rpc("decrement_review_helpful", buildJsonObject { put("p_review_id", reviewId) })
         Unit
     }
 

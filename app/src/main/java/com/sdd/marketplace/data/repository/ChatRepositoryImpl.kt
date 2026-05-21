@@ -1,5 +1,6 @@
 package com.sdd.marketplace.data.repository
 
+import com.sdd.marketplace.BuildConfig
 import com.sdd.marketplace.data.local.dao.ChatDao
 import com.sdd.marketplace.data.local.dao.MessageDao
 import com.sdd.marketplace.data.local.entities.ChatEntity
@@ -13,19 +14,22 @@ import com.sdd.marketplace.domain.model.Message
 import com.sdd.marketplace.domain.repository.AuthRepository
 import com.sdd.marketplace.domain.repository.ChatRepository
 import io.github.jan.supabase.postgrest.Postgrest
+import io.github.jan.supabase.postgrest.query.Order
+import io.github.jan.supabase.postgrest.query.filter.FilterOperator
 import io.github.jan.supabase.realtime.Realtime
 import io.github.jan.supabase.realtime.RealtimeChannel
 import io.github.jan.supabase.realtime.PostgresAction
 import io.github.jan.supabase.realtime.channel
 import io.github.jan.supabase.realtime.decodeRecord
 import io.github.jan.supabase.realtime.postgresChangeFlow
-import io.github.jan.supabase.realtime.PostgresChangeEvent
 import io.github.jan.supabase.storage.Storage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import timber.log.Timber
 import java.io.File
 import javax.inject.Inject
@@ -50,9 +54,7 @@ class ChatRepositoryImpl @Inject constructor(
             val dto = postgrest["chats"].select { filter { eq("id", chatId) } }.decodeSingle<ChatDto>()
             chatDao.insertChat(dto.toChatEntity())
         } catch (e: Exception) { Timber.e(e) }
-        emitAll(chatDao.getChatById(chatId).mapNotNull { entity ->
-            entity?.let { Chat(id = it.id, participants = emptyList(), lastMessage = null, unreadCount = it.unreadCount, createdAt = it.createdAt, updatedAt = it.updatedAt, productId = it.productId, product = null) }
-        })
+        emitAll(chatDao.getChatById(chatId).mapNotNull { it?.toDomain() })
     }
 
     override fun getChats(): Flow<List<Chat>> = flow {
@@ -60,7 +62,7 @@ class ChatRepositoryImpl @Inject constructor(
         try {
             val dtos = postgrest["chats"].select {
                 filter { or { eq("participant1_id", userId); eq("participant2_id", userId) } }
-                order("updated_at", ascending = false)
+                order("updated_at", Order.DESCENDING)
             }.decodeList<ChatDto>()
             dtos.forEach { dto ->
                 chatDao.insertChat(dto.toChatEntity())
@@ -69,27 +71,7 @@ class ChatRepositoryImpl @Inject constructor(
             Timber.e(e, "Error fetching chats")
         }
         emitAll(chatDao.getAllChats().map { entities ->
-            entities.map { entity ->
-                Chat(
-                    id = entity.id,
-                    participants = emptyList(),
-                    lastMessage = entity.lastMessageContent?.let { content ->
-                        Message(
-                            id = "", chatId = entity.id, senderId = "",
-                            sender = null, content = content,
-                            type = com.sdd.marketplace.domain.model.MessageType.TEXT,
-                            imageUrl = null, latitude = null, longitude = null,
-                            locationAddress = null, isRead = true, isDelivered = true,
-                            sentAt = entity.lastMessageSentAt ?: "", editedAt = null
-                        )
-                    },
-                    unreadCount = entity.unreadCount,
-                    createdAt = entity.createdAt,
-                    updatedAt = entity.updatedAt,
-                    productId = entity.productId,
-                    product = null
-                )
-            }
+            entities.map { it.toDomain() }
         })
     }
 
@@ -98,7 +80,7 @@ class ChatRepositoryImpl @Inject constructor(
         try {
             val dtos = postgrest["messages"].select {
                 filter { eq("chat_id", chatId) }
-                order("sent_at", ascending = true)
+                order("sent_at", Order.ASCENDING)
             }.decodeList<MessageDto>()
             messageDao.insertMessages(dtos.map { it.toDomain().toEntity() })
         } catch (e: Exception) {
@@ -154,8 +136,10 @@ class ChatRepositoryImpl @Inject constructor(
         val userId = authRepository.getCurrentUserId() ?: throw Exception("Not authenticated")
         val file = File(imagePath)
         val fileName = "chats/$chatId/${System.currentTimeMillis()}.jpg"
-        storage.from("chat-images").upload(fileName, file.readBytes(), upsert = true)
-        val imageUrl = storage.from("chat-images").publicUrl(fileName)
+        storage.from(BuildConfig.BUCKET_CHAT).upload(fileName, file.readBytes()) {
+            upsert = true
+        }
+        val imageUrl = storage.from(BuildConfig.BUCKET_CHAT).publicUrl(fileName)
         val request = SendMessageRequest(
             chatId = chatId, senderId = userId, content = "📷 Image",
             type = "IMAGE", imageUrl = imageUrl
@@ -211,7 +195,10 @@ class ChatRepositoryImpl @Inject constructor(
         try {
             val userId = authRepository.getCurrentUserId() ?: return
             val channel = activeChannels[chatId] ?: return
-            channel.broadcast("typing", mapOf("user_id" to userId, "is_typing" to isTyping))
+            channel.broadcast("typing", buildJsonObject {
+                put("user_id", userId)
+                put("is_typing", isTyping)
+            })
         } catch (e: Exception) {
             Timber.e(e, "Error sending typing indicator")
         }
@@ -230,7 +217,7 @@ class ChatRepositoryImpl @Inject constructor(
 
                 channel.postgresChangeFlow<PostgresAction.Insert>(schema = "public") {
                     table = "messages"
-                    filter = "chat_id=eq.$chatId"
+                    filter("chat_id", FilterOperator.EQ, chatId)
                 }.collect { action ->
                     try {
                         val dto = action.decodeRecord<MessageDto>()

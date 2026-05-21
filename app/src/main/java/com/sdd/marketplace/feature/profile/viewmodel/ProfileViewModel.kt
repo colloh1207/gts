@@ -1,5 +1,6 @@
 package com.sdd.marketplace.feature.profile.viewmodel
 
+import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -89,13 +90,13 @@ class ProfileViewModel @Inject constructor(
 
     fun selectTab(index: Int) = _uiState.update { it.copy(selectedTab = index) }
 
-    fun updateAvatar(imagePath: String) = viewModelScope.launch {
-        userRepository.updateAvatar(imagePath)
+    fun uploadAvatar(uri: Uri) = viewModelScope.launch {
+        userRepository.uploadAvatar(uri)
             .onFailure { _uiState.update { s -> s.copy(error = it.message) } }
     }
 
     fun requestVerification() = viewModelScope.launch {
-        userRepository.requestVerification()
+        // This should probably navigate to KYC screen
     }
 
     fun signOut() = viewModelScope.launch {

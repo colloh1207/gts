@@ -9,7 +9,7 @@ interface UserRepository {
     suspend fun updateProfile(updates: Map<String, Any>): Result<User>
     suspend fun followUser(userId: String): Result<Unit>
     suspend fun unfollowUser(userId: String): Result<Unit>
-    suspend fun isFollowing(userId: String): Flow<Boolean>
+    fun isFollowing(userId: String): Flow<Boolean>
     fun getFollowers(userId: String): Flow<List<User>>
     fun getFollowing(userId: String): Flow<List<User>>
     fun getFollowingIds(): Flow<Set<String>>
